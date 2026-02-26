@@ -9,6 +9,10 @@ export class ConfigHelper {
     return this.configService.get<string>('jwt.secret')!;
   }
 
+  get jwtExpiration(): string {
+    return this.configService.get<string>('jwt.expiration')!;
+  }
+
   get dbUrl(): string {
     return this.configService.get<string>('database.dbUrl')!;
   }

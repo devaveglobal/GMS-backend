@@ -11,7 +11,6 @@ import { ConfigHelper } from '../helper/config.helper';
         type: 'mongodb' as const,
         url: config.dbUrl,
         database: config.dbName,
-        useUnifiedTopology: true,
         synchronize: true,
         autoLoadEntities: true,
         logger: 'formatted-console',

@@ -1,8 +1,9 @@
-import { Entity, Column } from 'typeorm';
+import { Entity, Column, Index } from 'typeorm';
+import { ObjectId } from 'mongodb';
 import { BaseEntity } from '../../../core/entity/base.entity';
 
 @Entity('users')
-export class User extends BaseEntity {
+export class UserEntity extends BaseEntity {
   @Column()
   name: string;
 
@@ -11,4 +12,10 @@ export class User extends BaseEntity {
 
   @Column()
   password: string;
+
+  @Column({ name: 'role_id', nullable: true })
+  role_id: ObjectId | null;
+
+  @Column({ name: 'is_admin', default: false })
+  is_admin: boolean;
 }

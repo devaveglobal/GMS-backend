@@ -29,10 +29,7 @@ export class ResponseInterceptor<T> implements NestInterceptor<
           data,
         };
 
-        this.logger.log({
-          path,
-          response: responseBody,
-        });
+        this.logger.log('Response Interceptor - Path: ' + path);
 
         return responseBody;
       }),

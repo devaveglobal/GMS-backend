@@ -8,4 +8,5 @@ export const envSchema = yup.object({
   DATABASE_NAME: yup.string().required(),
 
   JWT_SECRET: yup.string().min(8).required(),
+  JWT_EXPIRATION: yup.string().default('7d').required(),
 }); 
