@@ -2,6 +2,7 @@ import {
   Injectable,
   UnauthorizedException,
   ConflictException,
+  ForbiddenException,
 } from '@nestjs/common';
 import { JwtService } from '@nestjs/jwt';
 import { BcryptHelper } from '@core/helper/bcrypt.helper';
@@ -9,6 +10,7 @@ import { UserRepository } from '../../user/repository/user.repository';
 import { LoginDto } from '../dto/login.dto';
 import { RegisterDto } from '../dto/register.dto';
 import { UserEntity } from '../../user/entity/user.entity';
+import { UserStatus } from '@core/types/user.enum';
 
 @Injectable()
 export class AuthService {
@@ -18,7 +20,9 @@ export class AuthService {
     private readonly bcryptHelper: BcryptHelper,
   ) {}
 
-  async register(dto: RegisterDto): Promise<{ user: Omit<UserEntity, 'password'> }> {
+  async register(
+    dto: RegisterDto,
+  ): Promise<{ user: Omit<UserEntity, 'password'> }> {
     const existingUser = await this.userRepository.findByEmail(dto.email);
     if (existingUser) {
       throw new ConflictException('Email already exists');
@@ -35,12 +39,22 @@ export class AuthService {
     return { user: userWithoutPassword };
   }
 
-  async login(
-    dto: LoginDto,
-  ): Promise<{ user: Omit<UserEntity, 'password'>; token: string }> {
+  async login(dto: LoginDto): Promise<{
+    user: Omit<UserEntity, 'password'>;
+    token: string;
+    must_change_password?: boolean;
+  }> {
     const user = await this.userRepository.findByEmail(dto.email);
     if (!user) {
       throw new UnauthorizedException('Invalid credentials');
+    }
+
+    if (user.status === UserStatus.SUSPENDED) {
+      throw new ForbiddenException('Account is suspended');
+    }
+
+    if (user.status !== UserStatus.ACTIVE) {
+      throw new ForbiddenException('Account is not active');
     }
 
     const isPasswordValid = await this.bcryptHelper.compare(
@@ -51,14 +65,32 @@ export class AuthService {
       throw new UnauthorizedException('Invalid credentials');
     }
 
+    user.last_login_at = new Date();
+    await this.userRepository.save(user);
+
     const token = this.jwtService.sign({
       sub: user._id.toString(),
       email: user.email,
       name: user.name,
       is_admin: user.is_admin,
+      status: user.status,
     });
 
     const { password, ...userWithoutPassword } = user;
-    return { user: userWithoutPassword as UserEntity, token };
+
+    const response: {
+      user: Omit<UserEntity, 'password'>;
+      token: string;
+      must_change_password?: boolean;
+    } = {
+      user: userWithoutPassword as UserEntity,
+      token,
+    };
+
+    if (user.must_change_password) {
+      response.must_change_password = true;
+    }
+
+    return response;
   }
 }
