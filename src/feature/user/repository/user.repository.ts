@@ -8,7 +8,7 @@ import { UserEntity } from '../entity/user.entity';
 export class UserRepository extends BaseRepository<UserEntity> {
   constructor(
     @InjectRepository(UserEntity)
-    repository: Repository<UserEntity>,
+    protected readonly repository: Repository<UserEntity>,
   ) {
     super(repository);
   }
