@@ -1,6 +1,6 @@
 import { Entity, Column, Index } from 'typeorm';
 import { ObjectId } from 'mongodb';
-import { BaseEntity } from '../../../core/entity/base.entity';
+import { BaseEntity } from '@core/entity/base.entity';
 import { UserStatus } from '@core/types/user.enum';
 
 @Entity('users')
