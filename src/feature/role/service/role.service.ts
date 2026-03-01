@@ -2,6 +2,7 @@ import {
   Injectable,
   ConflictException,
   NotFoundException,
+  BadRequestException,
 } from '@nestjs/common';
 import { RoleRepository } from '../repository/role.repository';
 import { CreateRoleDto } from '../dto/create-role.dto';
@@ -56,7 +57,9 @@ export class RoleService {
       throw new NotFoundException('Role not found');
     }
 
-    // TODO: Add condition checks here (e.g., check if role is in use)
+    if (role.is_system_core) {
+      throw new BadRequestException('Cannot update system core role');
+    }
 
     if (dto.name && dto.name !== role.name) {
       const existingRole = await this.roleRepository.findOneBy({
@@ -83,7 +86,9 @@ export class RoleService {
       throw new NotFoundException('Role not found');
     }
 
-    // TODO: Add condition checks here (e.g., check if role is assigned to users)
+    if (role.is_system_core) {
+      throw new BadRequestException('Cannot delete system core role');
+    }
 
     await this.roleRepository.delete(id.toString());
   }

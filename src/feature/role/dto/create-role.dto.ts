@@ -1,5 +1,5 @@
-import { ApiProperty } from '@nestjs/swagger';
-import { IsString, IsNotEmpty, IsArray, ArrayNotEmpty } from 'class-validator';
+import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
+import { IsString, IsNotEmpty, IsArray, ArrayNotEmpty, IsBoolean, IsOptional } from 'class-validator';
 import { Trim } from '@core/validators/trim.decorator';
 import { IsUniqueArray } from '@core/validators/is-unique-array.validator';
 
@@ -22,4 +22,9 @@ export class CreateRoleDto {
   @IsString({ each: true })
   @IsUniqueArray({ message: 'Permissions must be unique' })
   permissions: string[];
+
+  @ApiPropertyOptional({ example: false })
+  @IsOptional()
+  @IsBoolean()
+  is_system_core?: boolean;
 }

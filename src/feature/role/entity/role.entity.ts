@@ -14,4 +14,7 @@ export class RoleEntity extends BaseEntity {
 
   @Column({ default: 1 })
   version: number;
+
+  @Column({ name: 'is_system_core', default: false })
+  is_system_core: boolean;
 }
