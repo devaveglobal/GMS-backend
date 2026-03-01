@@ -3,12 +3,14 @@ import {
   UnauthorizedException,
   ConflictException,
   ForbiddenException,
+  BadRequestException,
 } from '@nestjs/common';
 import { JwtService } from '@nestjs/jwt';
 import { BcryptHelper } from '@core/helper/bcrypt.helper';
 import { UserRepository } from '../../user/repository/user.repository';
 import { LoginDto } from '../dto/login.dto';
 import { RegisterDto } from '../dto/register.dto';
+import { ChangePasswordDto } from '../dto/change-password.dto';
 import { UserEntity } from '../../user/entity/user.entity';
 import { UserStatus } from '@core/types/user.enum';
 
@@ -92,5 +94,39 @@ export class AuthService {
     }
 
     return response;
+  }
+
+  async changePassword(
+    userId: string,
+    dto: ChangePasswordDto,
+  ): Promise<{ message: string }> {
+    const user = await this.userRepository.findOneOrFail(userId);
+
+    const isOldPasswordValid = await this.bcryptHelper.compare(
+      dto.old_password,
+      user.password,
+    );
+    if (!isOldPasswordValid) {
+      throw new BadRequestException('Old password is incorrect');
+    }
+
+    if (dto.old_password === dto.new_password) {
+      throw new BadRequestException(
+        'New password must be different from old password',
+      );
+    }
+
+    const hashedPassword = await this.bcryptHelper.hash(dto.new_password);
+
+    user.password = hashedPassword;
+    
+    if (user.must_change_password) {
+      user.must_change_password = false;
+      user.status = UserStatus.ACTIVE;
+    }
+
+    await this.userRepository.save(user);
+
+    return { message: 'Password changed successfully' };
   }
 }

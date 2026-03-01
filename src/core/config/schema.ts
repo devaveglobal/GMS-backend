@@ -9,4 +9,13 @@ export const envSchema = yup.object({
 
   JWT_SECRET: yup.string().min(8).required(),
   JWT_EXPIRATION: yup.string().default('7d').required(),
+
+  MAIL_HOST: yup.string().required(),
+  MAIL_PORT: yup.number().default(587).required(),
+  MAIL_SECURE: yup.boolean().default(false).required(),
+  MAIL_USER: yup.string().required(),
+  MAIL_PASSWORD: yup.string().required(),
+  MAIL_FROM: yup.string().required(),
+
+  REDIS_URL: yup.string().required(),
 }); 

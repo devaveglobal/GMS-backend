@@ -41,7 +41,6 @@ export class RoleService {
   }
 
   async findOne(id: ObjectId): Promise<RoleEntity> {
-    console.log('Finding role with id:', id);
     const role = await this.roleRepository.findOneBy({ _id: new ObjectId(id) });
     if (!role) {
       throw new NotFoundException('Role not found');

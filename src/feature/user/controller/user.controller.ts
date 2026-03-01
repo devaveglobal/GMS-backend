@@ -1,69 +1,70 @@
+import { IsAdmin } from '@core/passport/decorator/is-admin.decorator';
+import { PaginatedData } from '@core/types';
 import {
+  Body,
   Controller,
   Get,
+  Patch,
   Post,
-  Put,
-  Delete,
-  Body,
-  Param,
-  UseGuards,
+  Query
 } from '@nestjs/common';
-import { ApiTags, ApiOperation, ApiResponse, ApiParam, ApiBearerAuth } from '@nestjs/swagger';
-import { UserService } from '../service/user.service';
+import {
+  ApiOperation,
+  ApiParam,
+  ApiQuery,
+  ApiResponse,
+  ApiTags
+} from '@nestjs/swagger';
+import { AssignRoleDto } from '../dto/assign-role.dto';
+import { CreateUserDto } from '../dto/create-user.dto';
+import { GetUsersDto } from '../dto/get-users.dto';
 import { UserEntity } from '../entity/user.entity';
-import { JwtAuthGuard } from '@core/passport/guard/jwt-auth.guard';
-import { CurrentUser } from '@core/passport/decorator/current-user.decorator';
+import { UserService } from '../service/user.service';
 
 @ApiTags('Users')
 @Controller('users')
 export class UserController {
   constructor(private readonly userService: UserService) {}
 
-  @Get()
-  @ApiOperation({ summary: 'Get all users' })
-  @ApiResponse({ status: 200, description: 'Return all users' })
-  findAll(): Promise<UserEntity[]> {
-    return this.userService.findAll();
-  }
-
-  @Get('profile')
-  @UseGuards(JwtAuthGuard)
-  @ApiBearerAuth('JWT-auth')
-  @ApiOperation({ summary: 'Get current user profile' })
-  @ApiResponse({ status: 200, description: 'Return current user' })
-  @ApiResponse({ status: 401, description: 'Unauthorized' })
-  getProfile(@CurrentUser() user: any) {
-    return user;
-  }
-
-  @Get(':id')
-  @ApiOperation({ summary: 'Get user by id' })
-  @ApiParam({ name: 'id', description: 'User ID' })
-  @ApiResponse({ status: 200, description: 'Return user' })
-  findOne(@Param('id') id: string): Promise<UserEntity> {
-    return this.userService.findOne(id);
-  }
-
   @Post()
-  @ApiOperation({ summary: 'Create user' })
-  @ApiResponse({ status: 201, description: 'User created' })
-  create(@Body() data: Partial<UserEntity>): Promise<UserEntity> {
-    return this.userService.create(data);
+  @IsAdmin()
+  @ApiOperation({ summary: 'Create user (Admin only)' })
+  @ApiResponse({ status: 201, description: 'User created successfully' })
+  @ApiResponse({ status: 403, description: 'Admin access required' })
+  @ApiResponse({ status: 409, description: 'Email already exists' })
+  @ApiResponse({ status: 404, description: 'Role not found' })
+  create(@Body() dto: CreateUserDto): Promise<UserEntity> {
+    return this.userService.create(dto);
   }
 
-  @Put(':id')
-  @ApiOperation({ summary: 'Update user' })
-  @ApiParam({ name: 'id', description: 'User ID' })
-  @ApiResponse({ status: 200, description: 'User updated' })
-  update(@Param('id') id: string, @Body() data: Partial<UserEntity>): Promise<UserEntity> {
-    return this.userService.update(id, data);
+  @Get()
+  @IsAdmin()
+  @ApiOperation({ summary: 'Get all users (Admin only)' })
+  @ApiQuery({ name: 'page', required: false, type: Number, example: 1 })
+  @ApiQuery({ name: 'limit', required: false, type: Number, example: 10 })
+  @ApiQuery({
+    name: 'search',
+    required: false,
+    type: String,
+    description: 'Search by name or email',
+  })
+  @ApiQuery({
+    name: 'status',
+    required: false,
+    enum: ['active', 'pending', 'inactive', 'suspended'],
+  })
+  @ApiResponse({ status: 200, description: 'Return all users' })
+  findAll(@Query() dto: GetUsersDto): Promise<PaginatedData<UserEntity>> {
+    return this.userService.findAll(dto);
   }
-
-  @Delete(':id')
-  @ApiOperation({ summary: 'Delete user' })
-  @ApiParam({ name: 'id', description: 'User ID' })
-  @ApiResponse({ status: 200, description: 'User deleted' })
-  delete(@Param('id') id: string): Promise<void> {
-    return this.userService.delete(id);
+  
+  @Patch('assign-role')
+  @IsAdmin()
+  @ApiOperation({ summary: 'Assign role to user (Admin only)' })
+  @ApiResponse({ status: 200, description: 'Role assigned successfully' })
+  @ApiResponse({ status: 403, description: 'Admin access required' })
+  @ApiResponse({ status: 404, description: 'User or Role not found' })
+  assignRole(@Body() dto: AssignRoleDto): Promise<UserEntity> {
+    return this.userService.assignRole(dto);
   }
 }

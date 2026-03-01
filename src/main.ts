@@ -8,6 +8,13 @@ import { SeedService } from './core/seed/seed.service';
 
 async function bootstrap() {
   const app = await NestFactory.create(AppModule);
+  
+  app.enableCors({
+    origin: '*',
+    methods: 'GET,HEAD,PUT,PATCH,POST,DELETE',
+    credentials: true,
+  });
+  
   app.useGlobalPipes(new ValidationPipe());
   
   app.useGlobalFilters(new GlobalExceptionsFilter());
@@ -35,6 +42,7 @@ async function bootstrap() {
       'JWT-auth',
     )
     .build();
+    
   const documentFactory = () => SwaggerModule.createDocument(app, config);
   SwaggerModule.setup('docs', app, documentFactory, {
     swaggerOptions: {
